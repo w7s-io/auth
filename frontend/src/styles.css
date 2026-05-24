@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "Instrument Sans", "Segoe UI", sans-serif;
+  color: #0f172a;
+  background: #edf3ff;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

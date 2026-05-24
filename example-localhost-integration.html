@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPotential Auth - Localhost Integration Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .btn {
+            background: #4285f4;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px 10px 10px 0;
+        }
+        .btn:hover {
+            background: #3367d6;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .user-info {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .code {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        #status {
+            font-weight: bold;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>RPotential Auth - Localhost Integration Example</h1>
+    <p>This example demonstrates how to integrate RPotential Auth with a localhost application.</p>
+    
+    <div class="container">
+        <h3>🔒 Authentication Status</h3>
+        <div id="status">Checking authentication status...</div>
+        
+        <div id="login-section">
+            <button class="btn" onclick="login()">Login with Google</button>
+        </div>
+        
+        <div id="user-section" style="display: none;">
+            <div class="user-info" id="user-info"></div>
+            <button class="btn btn-secondary" onclick="logout()">Logout (with redirect)</button>
+            <button class="btn btn-secondary" onclick="simpleLogout()">Simple Logout</button>
+        </div>
+        
+        <div id="error-section" style="display: none;">
+            <div class="error" id="error-message"></div>
+            <button class="btn" onclick="login()">Try Again</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h3>📋 How it works</h3>
+        <ol>
+            <li><strong>Login:</strong> Redirects to <code>https://auth.rpotential.dev</code> with your localhost URL as the redirect_uri</li>
+            <li><strong>OAuth Flow:</strong> Google OAuth happens on the production auth service</li>
+            <li><strong>Token Delivery:</strong> JWT token is passed back via URL parameter (since cookies can't be set cross-domain)</li>
+            <li><strong>Storage:</strong> Token is stored in localStorage for subsequent requests</li>
+            <li><strong>Logout:</strong> Clears localStorage and redirects to logout endpoint</li>
+        </ol>
+    </div>
+    
+    <div class="container">
+        <h3>🔧 Current Token Info</h3>
+        <div id="token-info">
+            <p>Token stored in localStorage:</p>
+            <div class="code" id="token-display">No token found</div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const AUTH_SERVICE_URL = 'https://auth.rpotential.dev';
+        const CURRENT_URL = window.location.origin + window.location.pathname;
+        
+        // DOM elements
+        const statusEl = document.getElementById('status');
+        const loginSection = document.getElementById('login-section');
+        const userSection = document.getElementById('user-section');
+        const errorSection = document.getElementById('error-section');
+        const userInfoEl = document.getElementById('user-info');
+        const errorMessageEl = document.getElementById('error-message');
+        const tokenDisplayEl = document.getElementById('token-display');
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            handleAuthResponse();
+            updateAuthStatus();
+            updateTokenDisplay();
+        });
+        
+        // Handle authentication response (when redirected back from auth service)
+        function handleAuthResponse() {
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            if (urlParams.get('auth_success') === 'true') {
+                const userEmail = urlParams.get('user_email');
+                const userName = urlParams.get('user_name');
+                const userId = urlParams.get('user_id');
+                const authToken = urlParams.get('auth_token');
+                
+                if (authToken) {
+                    // Store token for localhost apps
+                    localStorage.setItem('rpotential_auth_token', authToken);
+                    console.log('Authentication successful:', { userEmail, userName, userId });
+                    
+                    // Show success message
+                    showUserInfo({ userEmail, userName, userId });
+                } else {
+                    console.error('No auth token received');
+                    showError('Authentication failed: No token received');
+                }
+                
+                // Clean up URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+            } else if (urlParams.get('auth_error')) {
+                const errorType = urlParams.get('auth_error');
+                const errorMessage = urlParams.get('error_message');
+                const userEmail = urlParams.get('user_email');
+                
+                console.error('Authentication error:', { errorType, errorMessage, userEmail });
+                
+                if (errorType === 'access_denied') {
+                    showError(`Access denied for ${userEmail}: ${errorMessage}`);
+                } else {
+                    showError(`Authentication failed: ${errorMessage}`);
+                }
+                
+                // Clean up URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+            } else if (urlParams.get('logout_success') === 'true') {
+                // Handle logout success
+                localStorage.removeItem('rpotential_auth_token');
+                console.log('Logout successful');
+                statusEl.textContent = 'Successfully logged out';
+                
+                // Clean up URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        
+        // Update authentication status display
+        function updateAuthStatus() {
+            const token = localStorage.getItem('rpotential_auth_token');
+            
+            if (token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const isExpired = payload.exp <= Date.now() / 1000;
+                    
+                    if (isExpired) {
+                        localStorage.removeItem('rpotential_auth_token');
+                        showNotAuthenticated('Token expired');
+                    } else {
+                        showUserInfo({
+                            userEmail: payload.email,
+                            userName: payload.name,
+                            userId: payload.sub
+                        });
+                    }
+                } catch (e) {
+                    console.error('Invalid token:', e);
+                    localStorage.removeItem('rpotential_auth_token');
+                    showNotAuthenticated('Invalid token');
+                }
+            } else {
+                showNotAuthenticated('Not authenticated');
+            }
+            
+            updateTokenDisplay();
+        }
+        
+        // Show user information when authenticated
+        function showUserInfo(user) {
+            statusEl.textContent = '✅ Authenticated';
+            loginSection.style.display = 'none';
+            errorSection.style.display = 'none';
+            userSection.style.display = 'block';
+            
+            userInfoEl.innerHTML = `
+                <h4>Welcome, ${user.userName}!</h4>
+                <p><strong>Email:</strong> ${user.userEmail}</p>
+                <p><strong>User ID:</strong> ${user.userId}</p>
+            `;
+        }
+        
+        // Show not authenticated state
+        function showNotAuthenticated(reason) {
+            statusEl.textContent = `❌ ${reason}`;
+            userSection.style.display = 'none';
+            errorSection.style.display = 'none';
+            loginSection.style.display = 'block';
+        }
+        
+        // Show error state
+        function showError(message) {
+            statusEl.textContent = '❌ Authentication Error';
+            userSection.style.display = 'none';
+            loginSection.style.display = 'none';
+            errorSection.style.display = 'block';
+            errorMessageEl.textContent = message;
+        }
+        
+        // Update token display
+        function updateTokenDisplay() {
+            const token = localStorage.getItem('rpotential_auth_token');
+            if (token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    tokenDisplayEl.innerHTML = `
+                        <strong>JWT Payload:</strong><br>
+                        ${JSON.stringify(payload, null, 2)}
+                    `;
+                } catch (e) {
+                    tokenDisplayEl.textContent = 'Invalid token format';
+                }
+            } else {
+                tokenDisplayEl.textContent = 'No token found in localStorage';
+            }
+        }
+        
+        // Start login flow
+        function login() {
+            const authUrl = `${AUTH_SERVICE_URL}/auth?redirect_uri=${encodeURIComponent(CURRENT_URL)}`;
+            console.log('Redirecting to:', authUrl);
+            window.location.href = authUrl;
+        }
+        
+        // Start logout flow with explicit redirect
+        function logout() {
+            // Clear token first
+            localStorage.removeItem('rpotential_auth_token');
+            
+            // Redirect to logout endpoint with explicit redirect_uri
+            const logoutUrl = `${AUTH_SERVICE_URL}/logout?redirect_uri=${encodeURIComponent(CURRENT_URL)}`;
+            console.log('Redirecting to:', logoutUrl);
+            window.location.href = logoutUrl;
+        }
+        
+        // Simple logout (auto-redirects to referring page)
+        function simpleLogout() {
+            // Clear token first
+            localStorage.removeItem('rpotential_auth_token');
+            
+            // Redirect to logout endpoint without explicit redirect_uri
+            const logoutUrl = `${AUTH_SERVICE_URL}/logout`;
+            console.log('Redirecting to:', logoutUrl);
+            window.location.href = logoutUrl;
+        }
+        
+        // Check if user is authenticated
+        function isAuthenticated() {
+            const token = localStorage.getItem('rpotential_auth_token');
+            if (!token) return false;
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return payload.exp > Date.now() / 1000;
+            } catch (e) {
+                return false;
+            }
+        }
+        
+        // Get current user info
+        function getCurrentUser() {
+            const token = localStorage.getItem('rpotential_auth_token');
+            if (!token) return null;
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                if (payload.exp <= Date.now() / 1000) return null;
+                
+                return {
+                    id: payload.sub,
+                    email: payload.email,
+                    name: payload.name,
+                    domain: payload.domain
+                };
+            } catch (e) {
+                return null;
+            }
+        }
+        
+        // Refresh authentication status every 30 seconds
+        setInterval(updateAuthStatus, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "name": "@w7s-io/auth",
+  "version": "1.0.0",
+  "description": "Reusable Hono-based Google OAuth authentication service deployable with W7S.",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "npm run build:config && npm run build:backend && npm run build:frontend",
+    "build:backend": "esbuild src/index.ts --bundle --format=esm --platform=browser --target=es2022 --minify --loader:.md=text --outfile=backend/index.js",
+    "build:config": "node scripts/write-generated-config.mjs",
+    "build:frontend": "npm --prefix frontend run build",
+    "check": "npm run test && npm run build",
+    "dev:local": "tsx src/local-dev.ts",
+    "start": "tsx src/local-dev.ts",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "@hono/node-server": "^1.4.1",
+    "@types/node": "^20.10.6",
+    "@vitest/coverage-v8": "^1.0.0",
+    "@vitest/ui": "^1.0.0",
+    "esbuild": "^0.28.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.3.3",
+    "vitest": "^1.0.0"
+  },
+  "keywords": [
+    "hono",
+    "oauth",
+    "google",
+    "authentication",
+    "cloudflare",
+    "workers",
+    "kubernetes",
+    "azure",
+    "nodejs",
+    "multi-cloud"
+  ],
+  "author": "W7S <git@w7s.io>",
+  "license": "MIT",
+  "dependencies": {
+    "hono": "^4.9.6"
+  }
+}
