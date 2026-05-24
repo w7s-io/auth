@@ -1,0 +1,24 @@
+{
+  "bindings": {
+    "r2": [
+      "AUTH_KEYS",
+      "TOKEN_STORAGE"
+    ],
+    "kv": [
+      "GITHUB_TOKENS",
+      "OAUTH_TOKEN_CACHE"
+    ]
+  },
+  "vars": [
+    "AUTH_PUBLIC_BASE_URL",
+    "ALLOWED_DOMAINS",
+    "ALLOWED_EMAILS",
+    "ALLOWED_REDIRECT_DOMAINS",
+    "ALLOW_ANY_EMAIL_FOR_REDIRECT",
+    "GOOGLE_CLIENT_ID"
+  ],
+  "secrets": [
+    "GOOGLE_CLIENT_SECRET",
+    "TOKEN_ENCRYPTION_SECRET"
+  ]
+}

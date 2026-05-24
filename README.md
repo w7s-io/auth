@@ -55,7 +55,7 @@ jobs:
           token: ${{ github.token }}
 ```
 
-The included workflow already does this.
+The included workflow already does this. `w7s.json` declares the storage bindings and runtime values that the action should pass to W7S.
 
 ## GitHub Variables And Secrets
 
@@ -100,6 +100,11 @@ const session = await response.json();
 
 For backend verification, forward the incoming `Cookie` header to `/auth/verify`.
 
-## Storage Note
+## Storage
 
-Wrangler deployments used Cloudflare R2 and KV bindings. W7S apps do not yet expose per-app R2/KV bindings, so this repo provides an in-memory compatibility layer plus a generated deploy-time signing key. That is enough for basic Google login and session verification, but token-broker registrations and magic-link records are not durable until W7S grows first-class per-app storage bindings.
+This repo declares first-class W7S storage in `w7s.json`:
+
+- `AUTH_KEYS` and `TOKEN_STORAGE` are R2 buckets.
+- `GITHUB_TOKENS` and `OAUTH_TOKEN_CACHE` are KV namespaces.
+
+W7S creates one durable set of resources per repository and environment, then reuses those resources on later deploys. The in-memory compatibility layer remains only as a local/fallback path when those bindings are absent.
