@@ -43,6 +43,6 @@ jobs:
           VITE_AUTH_BASE_PATH: /auth
 
       - name: Deploy to W7S
-        uses: w7s-io/w7s-cloud@v1
+        uses: w7s-io/w7s-deploy@v1
         with:
           token: ${{ github.token }}

@@ -2,7 +2,7 @@
 
 Reusable Google authentication service for W7S apps.
 
-This repo is designed to be cloned and deployed with `w7s-io/w7s-cloud@v1`. A clone deployed as `github.com/<owner>/auth` is served at:
+This repo is designed to be cloned and deployed with `w7s-io/w7s-deploy@v1`. A clone deployed as `github.com/<owner>/auth` is served at:
 
 ```text
 https://<owner>.w7s.cloud/auth/
@@ -50,7 +50,7 @@ jobs:
         env:
           VITE_AUTH_BASE_PATH: /auth
 
-      - uses: w7s-io/w7s-cloud@v1
+      - uses: w7s-io/w7s-deploy@v1
         with:
           token: ${{ github.token }}
 ```
